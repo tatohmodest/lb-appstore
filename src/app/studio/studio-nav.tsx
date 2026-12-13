@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 const LINKS = [
   { href: "/studio", label: "Dashboard" },
   { href: "/studio/apps", label: "Apps" },
+  { href: "/studio/customers", label: "Customers" },
   { href: "/studio/import", label: "Bulk import" },
   { href: "/studio/categories", label: "Categories" },
 ];

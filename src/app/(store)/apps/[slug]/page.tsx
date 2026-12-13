@@ -70,12 +70,12 @@ async function AppDetail({ params }: { params: PageProps<"/apps/[slug]">["params
     "@type": "WebApplication",
     name: app.name,
     description: app.description || app.subtitle,
-    url: app.url,
+    url: app.paid ? `${SITE_URL}/apps/${app.slug}` : app.url,
     applicationCategory: app.category?.name ?? "Application",
     operatingSystem: "Any (web browser)",
     image: app.iconUrl ?? undefined,
     author: { "@type": "Organization", name: app.developer },
-    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    offers: app.paid ? { "@type": "Offer", availability: "https://schema.org/InStock" } : { "@type": "Offer", price: "0", priceCurrency: "USD" },
     ...(app.ratingCount > 0 && {
       aggregateRating: { "@type": "AggregateRating", ratingValue: app.ratingAvg.toFixed(1), ratingCount: app.ratingCount },
     }),
@@ -230,12 +230,14 @@ async function AppDetail({ params }: { params: PageProps<"/apps/[slug]">["params
               <Info k="Updated" v={formatDate(app.updatedAt)} />
               <Info k="Download size" v={formatSize(app.sizeKb)} />
               <Info k="Age rating" v={app.ageRating} />
-              <Info k="Price" v="Free" />
+              <Info k="Price" v={app.paid ? app.priceLabel || "Paid" : "Free"} />
               <Info k="Works on" v="Any modern browser" />
             </dl>
-            <a href={app.url} target="_blank" rel="noopener" className="mt-4 flex items-center gap-1.5 text-sm font-medium text-brand">
-              <Globe className="size-4" /> {new URL(app.url).host}
-            </a>
+            {!app.paid && (
+              <a href={app.url} target="_blank" rel="noopener" className="mt-4 flex items-center gap-1.5 text-sm font-medium text-brand">
+                <Globe className="size-4" /> {new URL(app.url).host}
+              </a>
+            )}
           </section>
         </aside>
       </div>

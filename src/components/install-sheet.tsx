@@ -30,6 +30,10 @@ export type InstallableApp = {
   iconUrl: string | null;
   accentColor: string;
   url: string;
+  /** Paid apps start with an empty url; it is fetched after access is confirmed. */
+  paid?: boolean;
+  priceLabel?: string | null;
+  creditPrice?: number | null;
 };
 
 type View = "ios" | "android" | "desktop" | "in-app";

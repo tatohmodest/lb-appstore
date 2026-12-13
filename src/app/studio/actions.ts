@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { checkPassword, createSession, destroySession, requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { grantAccess, setReferralBonus } from "@/lib/referrals";
 import { slugify } from "@/lib/utils";
 
 export async function login(_: unknown, form: FormData) {
@@ -52,6 +53,12 @@ const appSchema = z.object({
   featured: z.boolean().default(false),
   editorsChoice: z.boolean().default(false),
   published: z.boolean().default(true),
+  paid: z.boolean().default(false),
+  priceLabel: z.string().trim().max(20).default("").transform((v) => v || null),
+  paymentLink: z.union([z.literal(""), z.url("Payment link must be a full https:// link")]).default("").transform((v) => v || null),
+  discountLink: z.union([z.literal(""), z.url("Discount link must be a full https:// link")]).default("").transform((v) => v || null),
+  discountLabel: z.string().trim().max(60).default("").transform((v) => v || null),
+  creditPrice: z.coerce.number().int().min(0).max(1_000_000).default(0).transform((v) => v || null),
 });
 
 export type AppInput = z.input<typeof appSchema>;
@@ -144,4 +151,36 @@ export async function removeDemoApps() {
   const { count } = await db.app.deleteMany({ where: { url: { startsWith: "https://example.com" } } });
   updateTag("store");
   return count;
+}
+
+// ---- Customers, access and referrals ----
+
+export async function grantUserAccess(userId: string, appId: string) {
+  await requireAdmin();
+  await grantAccess(userId, appId, "admin");
+}
+
+export async function revokeUserAccess(userId: string, appId: string) {
+  await requireAdmin();
+  await db.appAccess.deleteMany({ where: { userId, appId } });
+}
+
+export async function adjustCredits(userId: string, amount: number, note: string) {
+  await requireAdmin();
+  const n = Math.trunc(amount);
+  if (!n) return;
+  await db.$transaction([
+    db.creditEntry.create({ data: { userId, amount: n, reason: "admin", note: note.trim().slice(0, 200) } }),
+    db.user.update({ where: { id: userId }, data: { credits: { increment: n } } }),
+  ]);
+}
+
+export async function setUserDisabled(userId: string, disabled: boolean) {
+  await requireAdmin();
+  await db.user.update({ where: { id: userId }, data: { disabled } });
+}
+
+export async function saveReferralBonus(amount: number) {
+  await requireAdmin();
+  await setReferralBonus(Math.max(0, Math.min(1_000_000, Math.trunc(amount) || 0)));
 }

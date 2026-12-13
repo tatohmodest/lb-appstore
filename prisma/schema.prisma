@@ -50,6 +50,18 @@ model App {
   editorsChoice Boolean  @default(false)
   published     Boolean  @default(true)
   installs      Int      @default(0)
+  // --- Paid apps ---
+  // paid apps hide their url; people need an account + granted access
+  paid          Boolean  @default(false)
+  priceLabel    String?
+  // external checkout page (Paystack, Flutterwave, Stripe link, ...)
+  paymentLink   String?
+  // optional cheaper checkout page shown to referred users
+  discountLink  String?
+  discountLabel String?
+  // lets users unlock the app with referral credits
+  creditPrice   Int?
+  access        AppAccess[]
   ratingAvg     Float    @default(0)
   ratingCount   Int      @default(0)
   categoryId    String?
@@ -90,4 +102,59 @@ model InstallEvent {
   createdAt DateTime @default(now())
 
   @@index([appId, createdAt])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  referralCode String   @unique
+  referredById String?
+  referredBy   User?    @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals    User[]   @relation("Referrals")
+  // referral bonus balance, spendable on apps that have a creditPrice
+  credits      Int      @default(0)
+  disabled     Boolean  @default(false)
+  access       AppAccess[]
+  creditLog    CreditEntry[]
+  createdAt    DateTime @default(now())
+
+  @@index([referredById])
+}
+
+// pending = user says they paid, waiting for admin. granted = can open the app.
+model AppAccess {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appId     String
+  app       App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  status    String   @default("pending")
+  // admin | credits | free
+  source    String   @default("admin")
+  note      String   @default("")
+  createdAt DateTime @default(now())
+  grantedAt DateTime?
+
+  @@unique([userId, appId])
+  @@index([status])
+}
+
+model CreditEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Int
+  // referral | redeem | admin
+  reason    String
+  note      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Setting {
+  key   String @id
+  value String
 }

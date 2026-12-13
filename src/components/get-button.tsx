@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { InstallSheet, type InstallableApp } from "./install-sheet";
+import { PaidSheet } from "./paid-sheet";
 import { detectPlatform } from "@/lib/platform";
 import { useClientValue } from "@/lib/use-client-value";
 import { useLibrary } from "@/lib/library";
@@ -28,7 +29,7 @@ export function GetButton({ app, size = "sm", autoOpen, className, tone = "defau
   const onClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (owned && size === "sm") {
+    if (owned && size === "sm" && app.url) {
       window.open(app.url, "_blank", "noopener");
       return;
     }
@@ -51,9 +52,13 @@ export function GetButton({ app, size = "sm", autoOpen, className, tone = "defau
           className,
         )}
       >
-        {owned ? "OPEN" : "GET"}
+        {owned ? "OPEN" : app.paid ? app.priceLabel || "BUY" : "GET"}
       </button>
-      <InstallSheet key={platform} app={app} open={isOpen} onClose={() => (setOpen(false), setDismissed(true))} platform={platform} />
+      {app.paid ? (
+        <PaidSheet key={platform} app={app} open={isOpen} onClose={() => (setOpen(false), setDismissed(true))} platform={platform} />
+      ) : (
+        <InstallSheet key={platform} app={app} open={isOpen} onClose={() => (setOpen(false), setDismissed(true))} platform={platform} />
+      )}
     </>
   );
 }

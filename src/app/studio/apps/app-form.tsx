@@ -13,8 +13,9 @@ import { cn, slugify } from "@/lib/utils";
 
 const PERMISSIONS = ["Camera", "Microphone", "Location", "Notifications"];
 
-type FormState = Required<Omit<AppInput, "id" | "manifestUrl" | "iconUrl" | "coverUrl" | "categoryId" | "sizeKb">> & {
+type FormState = Required<Omit<AppInput, "id" | "manifestUrl" | "iconUrl" | "coverUrl" | "categoryId" | "sizeKb" | "creditPrice">> & {
   sizeKb: number;
+  creditPrice: number;
   manifestUrl: string;
   iconUrl: string;
   coverUrl: string;
@@ -46,6 +47,12 @@ function initial(app?: App): FormState {
     featured: app?.featured ?? false,
     editorsChoice: app?.editorsChoice ?? false,
     published: app?.published ?? true,
+    paid: app?.paid ?? false,
+    priceLabel: app?.priceLabel ?? "",
+    paymentLink: app?.paymentLink ?? "",
+    discountLink: app?.discountLink ?? "",
+    discountLabel: app?.discountLabel ?? "",
+    creditPrice: app?.creditPrice ?? 0,
   };
 }
 
@@ -132,6 +139,9 @@ export function AppForm({ categories, app, initialUrl }: { categories: { id: str
     coverUrl: f.coverUrl || null,
     accentColor: /^#[0-9a-f]{6}$/i.test(f.accentColor) ? f.accentColor : "#00b369",
     url: f.url || "https://example.com",
+    paid: f.paid,
+    priceLabel: f.priceLabel || null,
+    creditPrice: f.creditPrice || null,
     ratingAvg: app?.ratingAvg ?? 0,
     ratingCount: app?.ratingCount ?? 0,
     installs: app?.installs ?? 0,
@@ -272,6 +282,30 @@ export function AppForm({ categories, app, initialUrl }: { categories: { id: str
               <Toggle label="Featured on Today" sub="Big editorial card" on={f.featured} set={(v) => set("featured", v)} />
               <Toggle label="Editors' Choice" sub="Hand-picked shelf" on={f.editorsChoice} set={(v) => set("editorsChoice", v)} />
             </div>
+          </Card>
+
+          <Card>
+            <h2 className="mb-3 font-semibold">Paid access</h2>
+            <Toggle label="Paid app" sub="Hides the app link. People need an account and approval to open it." on={f.paid} set={(v) => set("paid", v)} />
+            {f.paid && (
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Price label" hint="Shown on the Get button, e.g. $5 or ₦3,000">
+                  <input className={input} value={f.priceLabel} onChange={(e) => set("priceLabel", e.target.value)} placeholder="$5" maxLength={20} />
+                </Field>
+                <Field label="Credit price" hint="Referral credits needed to unlock it. 0 = can't use credits">
+                  <input className={input} type="number" min={0} value={f.creditPrice} onChange={(e) => set("creditPrice", Number(e.target.value))} />
+                </Field>
+                <Field label="Payment link" hint="Paystack, Flutterwave, Stripe or any checkout page" className="sm:col-span-2">
+                  <input className={input} value={f.paymentLink} onChange={(e) => set("paymentLink", e.target.value)} placeholder="https://paystack.com/pay/..." />
+                </Field>
+                <Field label="Invite discount link" hint="Optional cheaper checkout link, shown only to people who joined through a referral">
+                  <input className={input} value={f.discountLink} onChange={(e) => set("discountLink", e.target.value)} placeholder="https://paystack.com/pay/...-10off" />
+                </Field>
+                <Field label="Discount button text" hint="e.g. Pay $4.50 (10% off)">
+                  <input className={input} value={f.discountLabel} onChange={(e) => set("discountLabel", e.target.value)} maxLength={60} />
+                </Field>
+              </div>
+            )}
           </Card>
 
           {app && (

@@ -14,6 +14,9 @@ const listSelect = {
   coverUrl: true,
   accentColor: true,
   url: true,
+  paid: true,
+  priceLabel: true,
+  creditPrice: true,
   ratingAvg: true,
   ratingCount: true,
   installs: true,
@@ -23,6 +26,11 @@ const listSelect = {
   updatedAt: true,
   category: { select: { slug: true, name: true } },
 } as const;
+
+/** Paid apps never expose their real url in cached public data. */
+function hide<T extends { url: string; paid: boolean }>(a: T): T {
+  return a.paid ? { ...a, url: "" } : a;
+}
 
 export type AppListItem = Awaited<ReturnType<typeof getTopApps>>[number];
 
@@ -59,7 +67,7 @@ export async function getTodayData() {
     getCategories(),
   ]);
 
-  return { featured, editorsChoice, newest, top, categories };
+  return { featured: featured.map(hide), editorsChoice: editorsChoice.map(hide), newest: newest.map(hide), top: top.map(hide), categories };
 }
 
 export async function getTopApps(take = 50) {
@@ -67,12 +75,14 @@ export async function getTopApps(take = 50) {
   cacheTag("store");
   cacheLife("hours");
 
-  return db.app.findMany({
-    where: { published: true },
-    orderBy: [{ installs: "desc" }, { ratingAvg: "desc" }],
-    take,
-    select: listSelect,
-  });
+  return (
+    await db.app.findMany({
+      where: { published: true },
+      orderBy: [{ installs: "desc" }, { ratingAvg: "desc" }],
+      take,
+      select: listSelect,
+    })
+  ).map(hide);
 }
 
 export async function getCategories() {
@@ -91,7 +101,7 @@ export async function getCategory(slug: string) {
   cacheTag("store");
   cacheLife("hours");
 
-  return db.category.findUnique({
+  const cat = await db.category.findUnique({
     where: { slug },
     include: {
       apps: {
@@ -101,6 +111,7 @@ export async function getCategory(slug: string) {
       },
     },
   });
+  return cat && { ...cat, apps: cat.apps.map(hide) };
 }
 
 export async function getApp(slug: string) {
@@ -139,7 +150,8 @@ export async function getApp(slug: string) {
     (stars) => histogram.find((h) => h.rating === stars)?._count.rating ?? 0,
   );
 
-  return { ...app, histogram: counts, related };
+  const { paymentLink: _p, discountLink: _d, discountLabel: _l, ...rest } = app;
+  return { ...hide(rest), histogram: counts, related: related.map(hide) };
 }
 
 export async function searchApps(q: string) {
@@ -149,7 +161,7 @@ export async function searchApps(q: string) {
 
   const term = q.trim();
   if (!term) return [];
-  return db.app.findMany({
+  return (await db.app.findMany({
     where: {
       published: true,
       OR: [
@@ -162,7 +174,7 @@ export async function searchApps(q: string) {
     orderBy: [{ installs: "desc" }],
     take: 30,
     select: listSelect,
-  });
+  })).map(hide);
 }
 
 export async function getAllSlugs() {

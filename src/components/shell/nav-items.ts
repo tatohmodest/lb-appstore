@@ -1,4 +1,4 @@
-import { Compass, LayoutGrid, Library, Search, ShieldCheck } from "lucide-react";
+import { Compass, UserRound, LayoutGrid, Library, Search, ShieldCheck } from "lucide-react";
 
 export const NAV = [
   { href: "/", label: "Today", icon: Compass },
@@ -7,7 +7,10 @@ export const NAV = [
   { href: "/search", label: "Search", icon: Search },
 ] as const;
 
-export const SECONDARY = [{ href: "/why", label: "Why LBStore", icon: ShieldCheck }] as const;
+export const SECONDARY = [
+  { href: "/account", label: "Account", icon: UserRound },
+  { href: "/why", label: "Why LBStore", icon: ShieldCheck },
+] as const;
 
 export function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";

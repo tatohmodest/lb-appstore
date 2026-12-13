@@ -7,8 +7,18 @@ import { GetButton } from "./get-button";
 import type { AppListItem } from "@/lib/queries";
 import { cn, formatCount, shade } from "@/lib/utils";
 
-export function toInstallable(a: Pick<AppListItem, "slug" | "name" | "subtitle" | "iconUrl" | "accentColor" | "url">) {
-  return { slug: a.slug, name: a.name, subtitle: a.subtitle, iconUrl: a.iconUrl, accentColor: a.accentColor, url: a.url };
+export function toInstallable(a: Pick<AppListItem, "slug" | "name" | "subtitle" | "iconUrl" | "accentColor" | "url" | "paid" | "priceLabel" | "creditPrice">) {
+  return {
+    slug: a.slug,
+    name: a.name,
+    subtitle: a.subtitle,
+    iconUrl: a.iconUrl,
+    accentColor: a.accentColor,
+    url: a.url,
+    paid: a.paid,
+    priceLabel: a.priceLabel,
+    creditPrice: a.creditPrice,
+  };
 }
 
 export function SectionHeader({ title, eyebrow, href, className }: { title: ReactNode; eyebrow?: string; href?: string; className?: string }) {
