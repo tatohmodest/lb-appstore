@@ -8,6 +8,7 @@ import { detectPlatform } from "@/lib/platform";
 import { useClientValue } from "@/lib/use-client-value";
 import { useLibrary } from "@/lib/library";
 import { useMyAccess } from "@/lib/my-access";
+import { formatPrice } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -43,7 +44,6 @@ export function GetButton({ app, size = "sm", autoOpen, className, tone = "defau
   };
 
   const gated = app.paid || REQUIRE_ACCOUNT;
-  const showPrice = !!app.paid && !owned && !unlocked && !!app.priceLabel;
 
   const button = (
       <button
@@ -57,23 +57,17 @@ export function GetButton({ app, size = "sm", autoOpen, className, tone = "defau
             ? "bg-white/90 text-black backdrop-blur hover:bg-white"
             : "bg-surface-2 text-brand hover:bg-surface-3 dark:bg-surface-3 dark:hover:bg-white/15",
           size === "lg" && tone === "default" && "!bg-brand !text-white shadow-lg shadow-brand/30 hover:brightness-110",
-          !showPrice && className,
+          app.paid && !owned && !unlocked && "whitespace-nowrap",
+          className,
         )}
       >
-        {owned || unlocked ? "OPEN" : app.paid ? "GET NOW" : "GET"}
+        {owned || unlocked ? "OPEN" : app.paid ? formatPrice(app.priceLabel) || "BUY" : "GET"}
       </button>
   );
 
   return (
     <>
-      {showPrice ? (
-        <div className={cn("relative flex shrink-0 flex-col items-center gap-1", className)}>
-          {button}
-          <span className={cn("text-[11px] leading-none font-semibold whitespace-nowrap", tone === "light" ? "text-white/90" : "text-muted")}>{app.priceLabel}</span>
-        </div>
-      ) : (
-        button
-      )}
+      {button}
       {gated ? (
         <PaidSheet key={platform} app={app} open={isOpen} onClose={() => (setOpen(false), setDismissed(true))} platform={platform} />
       ) : (

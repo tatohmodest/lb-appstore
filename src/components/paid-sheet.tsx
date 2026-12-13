@@ -7,6 +7,7 @@ import { AuthForm } from "./auth-form";
 import { InstallSheet, type InstallableApp } from "./install-sheet";
 import { Sheet } from "./sheet";
 import { WHATSAPP_NUMBER } from "@/lib/config";
+import { formatPrice } from "@/lib/utils";
 import { refreshMyAccess } from "@/lib/my-access";
 import type { Platform } from "@/lib/platform";
 
@@ -73,7 +74,7 @@ export function PaidSheet({ app, open, onClose, platform }: { app: InstallableAp
 
   // Opens WhatsApp with the screenshot message ready, and tells the studio they paid.
   function sendScreenshot(a: { email: string }) {
-    const text = `Hello, I paid for ${app.name}${app.priceLabel ? ` (${app.priceLabel})` : ""}. My account email is ${a.email}. Here is my payment screenshot.`;
+    const text = `Hello, I paid for ${app.name}${app.priceLabel ? ` (${formatPrice(app.priceLabel)})` : ""}. My account email is ${a.email}. Here is my payment screenshot.`;
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
     if (access.state === "locked") post("claim");
   }
@@ -89,7 +90,7 @@ export function PaidSheet({ app, open, onClose, platform }: { app: InstallableAp
             <h2 className="truncate text-xl font-semibold tracking-tight">{app.name}</h2>
             <p className="truncate text-sm text-muted">{app.subtitle}</p>
             <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand">
-              <BadgeCheck className="size-3.5" /> {app.paid ? app.priceLabel || "Paid app" : "Free"}
+              <BadgeCheck className="size-3.5" /> {app.paid ? formatPrice(app.priceLabel) || "Paid app" : "Free"}
             </p>
           </div>
         </div>
@@ -131,7 +132,7 @@ export function PaidSheet({ app, open, onClose, platform }: { app: InstallableAp
                   )}
                   {access.payUrl ? (
                     <a href={access.payUrl} target="_blank" rel="noopener" className={access.discountUrl ? "flex items-center justify-between rounded-2xl bg-surface-2 px-5 py-3.5 font-semibold" : "flex items-center justify-between gap-2 rounded-2xl bg-brand px-5 py-3.5 font-semibold text-white shadow-lg shadow-brand/25"}>
-                      <span>Pay {access.priceLabel || "now"}{access.discountUrl && " (full price)"}</span>
+                      <span>Pay {formatPrice(access.priceLabel) || "now"}{access.discountUrl && " (full price)"}</span>
                       <ExternalLink className="size-4" />
                     </a>
                   ) : (

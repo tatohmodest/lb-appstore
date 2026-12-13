@@ -51,3 +51,14 @@ export function initials(name: string) {
     .slice(0, 2)
     .toUpperCase();
 }
+
+/** Prices are XAF. A bare number like "3000" becomes "3,000 XAF"; anything with its own currency is left alone. */
+export function formatPrice(label: string | null | undefined) {
+  const v = (label ?? "").trim();
+  if (!v) return "";
+  if (/^[\d\s.,]+$/.test(v)) {
+    const n = Number(v.replace(/[\s,]/g, ""));
+    return `${Number.isFinite(n) ? n.toLocaleString("en-US") : v} XAF`;
+  }
+  return v;
+}

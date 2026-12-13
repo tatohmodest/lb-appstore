@@ -28,7 +28,7 @@ import { GetButton } from "@/components/get-button";
 import { Stars } from "@/components/stars";
 import { Footer } from "@/components/ui/footer";
 import { getApp } from "@/lib/queries";
-import { SITE_URL, cn, formatCount, formatDate, formatSize, shade } from "@/lib/utils";
+import { SITE_URL, cn, formatCount, formatPrice, formatDate, formatSize, shade } from "@/lib/utils";
 
 export async function generateMetadata(props: PageProps<"/apps/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
@@ -240,7 +240,7 @@ async function AppDetail({ params }: { params: PageProps<"/apps/[slug]">["params
               <Info k="Updated" v={formatDate(app.updatedAt)} />
               <Info k="Download size" v={formatSize(app.sizeKb)} />
               <Info k="Age rating" v={app.ageRating} />
-              <Info k="Price" v={app.paid ? app.priceLabel || "Paid" : "Free"} />
+              <Info k="Price" v={app.paid ? formatPrice(app.priceLabel) || "Paid" : "Free"} />
               <Info k="Works on" v="Any modern browser" />
             </dl>
             {app.url && (
