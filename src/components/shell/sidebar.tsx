@@ -6,6 +6,7 @@ import { Search, Upload } from "lucide-react";
 import { Suspense, useEffect } from "react";
 import { Logo } from "../logo";
 import { NAV, SECONDARY, isActive } from "./nav-items";
+import { AccountChip } from "./account-chip";
 import { StoreInstallCard } from "./store-install";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +46,7 @@ export function Sidebar() {
       </Suspense>
 
       <div className="mt-auto flex flex-col gap-4">
+        <AccountChip />
         <StoreInstallCard />
         <Link href="/studio" className="flex items-center gap-2 px-2 text-xs text-muted transition hover:text-ink">
           <Upload className="size-3.5" /> Publish an app in LB Studio

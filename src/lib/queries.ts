@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { REQUIRE_ACCOUNT } from "./config";
 import { db } from "./db";
 
 // Every public read is cached and tagged "store". Studio mutations and new
@@ -27,9 +28,9 @@ const listSelect = {
   category: { select: { slug: true, name: true } },
 } as const;
 
-/** Paid apps never expose their real url in cached public data. */
+/** Gated apps never expose their real url in cached public data. */
 function hide<T extends { url: string; paid: boolean }>(a: T): T {
-  return a.paid ? { ...a, url: "" } : a;
+  return a.paid || REQUIRE_ACCOUNT ? { ...a, url: "" } : a;
 }
 
 export type AppListItem = Awaited<ReturnType<typeof getTopApps>>[number];

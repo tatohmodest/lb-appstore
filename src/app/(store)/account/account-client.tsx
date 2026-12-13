@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, Copy, LogOut } from "lucide-react";
 import { AuthForm } from "@/components/auth-form";
+import { refreshMyAccess } from "@/lib/my-access";
 
 export function AuthPanel() {
   const router = useRouter();
-  return <AuthForm onDone={() => router.refresh()} />;
+  return <AuthForm onDone={() => (refreshMyAccess(), router.refresh())} />;
 }
 
 export function LogoutButton() {
@@ -16,6 +17,7 @@ export function LogoutButton() {
     <button
       onClick={async () => {
         await fetch("/api/auth/logout", { method: "POST" });
+        refreshMyAccess();
         router.refresh();
       }}
       className="flex items-center gap-1.5 rounded-full bg-surface-2 px-4 py-2 text-sm font-medium"

@@ -21,7 +21,7 @@ function ActiveTabs() {
 function Tabs({ pathname }: { pathname: string }) {
   return (
     <nav className="glass fixed inset-x-0 bottom-0 z-50 border-t border-line pb-safe lg:hidden">
-      <ul className="mx-auto grid max-w-lg grid-cols-4">
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (

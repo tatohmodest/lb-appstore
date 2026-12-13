@@ -5,10 +5,10 @@ export const NAV = [
   { href: "/apps", label: "Apps", icon: LayoutGrid },
   { href: "/library", label: "Library", icon: Library },
   { href: "/search", label: "Search", icon: Search },
+  { href: "/account", label: "Account", icon: UserRound },
 ] as const;
 
 export const SECONDARY = [
-  { href: "/account", label: "Account", icon: UserRound },
   { href: "/why", label: "Why LBStore", icon: ShieldCheck },
 ] as const;
 

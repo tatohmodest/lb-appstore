@@ -1,18 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BadgeCheck, Clock, ExternalLink, Gift, Lock } from "lucide-react";
+import { BadgeCheck, Clock, ExternalLink, Gift, Lock, MessageCircle } from "lucide-react";
 import { AppIcon } from "./app-icon";
 import { AuthForm } from "./auth-form";
 import { InstallSheet, type InstallableApp } from "./install-sheet";
 import { Sheet } from "./sheet";
+import { WHATSAPP_NUMBER } from "@/lib/config";
+import { refreshMyAccess } from "@/lib/my-access";
 import type { Platform } from "@/lib/platform";
 
 type Access =
   | { state: "loading" }
   | { state: "granted"; url: string }
-  | { state: "signed-out"; priceLabel?: string | null }
-  | { state: "locked" | "pending"; priceLabel?: string | null; payUrl?: string | null; discountUrl?: string | null; discountLabel?: string | null; creditPrice?: number | null; credits: number }
+  | { state: "signed-out"; paid?: boolean; priceLabel?: string | null }
+  | { state: "locked" | "pending"; priceLabel?: string | null; payUrl?: string | null; discountUrl?: string | null; discountLabel?: string | null; creditPrice?: number | null; credits: number; email: string }
   | { state: "missing" };
 
 /** Gate for paid apps: sign in, pay, wait for approval, then the normal install sheet. */
@@ -20,6 +22,13 @@ export function PaidSheet({ app, open, onClose, platform }: { app: InstallableAp
   const [access, setAccess] = useState<Access>({ state: "loading" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [prevOpen, setPrevOpen] = useState(open);
+
+  // Every time the sheet opens, forget the old answer so a stale "pay" screen never flashes.
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setAccess({ state: "loading" });
+  }
 
   const fetchAccess = useCallback(async (): Promise<Access | null> => {
     try {
@@ -32,14 +41,21 @@ export function PaidSheet({ app, open, onClose, platform }: { app: InstallableAp
 
   const load = useCallback(async () => {
     const a = await fetchAccess();
-    if (a) setAccess(a);
-    else setError("Couldn't reach the store, try again");
+    if (a) {
+      setAccess(a);
+      refreshMyAccess();
+    } else setError("Couldn't reach the store, try again");
   }, [fetchAccess]);
 
   useEffect(() => {
     if (!open) return;
     let live = true;
-    fetchAccess().then((a) => live && a && setAccess(a));
+    fetchAccess().then((a) => {
+      if (live && a) {
+        setAccess(a);
+        refreshMyAccess();
+      }
+    });
     return () => {
       live = false;
     };
@@ -55,6 +71,13 @@ export function PaidSheet({ app, open, onClose, platform }: { app: InstallableAp
     else await load();
   }
 
+  // Opens WhatsApp with the screenshot message ready, and tells the studio they paid.
+  function sendScreenshot(a: { email: string }) {
+    const text = `Hello, I paid for ${app.name}${app.priceLabel ? ` (${app.priceLabel})` : ""}. My account email is ${a.email}. Here is my payment screenshot.`;
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+    if (access.state === "locked") post("claim");
+  }
+
   if (access.state === "granted") return <InstallSheet app={{ ...app, url: access.url }} open={open} onClose={onClose} platform={platform} />;
 
   return (
@@ -66,7 +89,7 @@ export function PaidSheet({ app, open, onClose, platform }: { app: InstallableAp
             <h2 className="truncate text-xl font-semibold tracking-tight">{app.name}</h2>
             <p className="truncate text-sm text-muted">{app.subtitle}</p>
             <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand">
-              <BadgeCheck className="size-3.5" /> {app.priceLabel || "Paid app"}
+              <BadgeCheck className="size-3.5" /> {app.paid ? app.priceLabel || "Paid app" : "Free"}
             </p>
           </div>
         </div>
@@ -78,7 +101,10 @@ export function PaidSheet({ app, open, onClose, platform }: { app: InstallableAp
           {access.state === "signed-out" && (
             <>
               <p className="mb-4 flex items-start gap-2 text-sm text-muted">
-                <Lock className="mt-0.5 size-4 shrink-0" /> {app.name} is a paid app. Create a free account first so we can unlock it for you after payment.
+                <Lock className="mt-0.5 size-4 shrink-0" />
+                {access.paid
+                  ? `${app.name} is a paid app. Create a free account first so we can unlock it for you after payment.`
+                  : `Create a free account to get ${app.name}. It only takes a few seconds.`}
               </p>
               <AuthForm onDone={load} />
             </>
@@ -89,8 +115,11 @@ export function PaidSheet({ app, open, onClose, platform }: { app: InstallableAp
               {access.state === "pending" ? (
                 <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
                   <p className="flex items-center gap-2 font-semibold"><Clock className="size-4" /> Waiting for approval</p>
-                  <p className="mt-1 text-muted">We got your payment note. As soon as it&apos;s confirmed, this app unlocks on your account. Check back shortly.</p>
-                  <button onClick={load} className="mt-3 rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-bg">Check again</button>
+                  <p className="mt-1 text-muted">We got your payment note. As soon as it&apos;s confirmed, this app unlocks on your account. Send your payment screenshot on WhatsApp to speed it up.</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button onClick={() => sendScreenshot(access)} className="flex items-center gap-1.5 rounded-xl bg-[#25D366] px-4 py-2 text-sm font-semibold text-white"><MessageCircle className="size-4" /> Send screenshot</button>
+                    <button onClick={load} className="rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-bg">Check again</button>
+                  </div>
                 </div>
               ) : (
                 <>
@@ -109,9 +138,15 @@ export function PaidSheet({ app, open, onClose, platform }: { app: InstallableAp
                     <p className="text-sm text-muted">Payment link coming soon. Contact the developer to get access.</p>
                   )}
                   {access.payUrl && (
-                    <button onClick={() => post("claim")} disabled={busy} className="rounded-2xl bg-ink px-5 py-3 text-sm font-semibold text-bg disabled:opacity-60">
-                      I&apos;ve paid, unlock my access
-                    </button>
+                    <div className="rounded-2xl bg-[#25D366]/10 p-4">
+                      <p className="text-sm font-medium">After you pay, send a screenshot of your payment on WhatsApp so we can unlock the app for you.</p>
+                      <button onClick={() => sendScreenshot(access)} disabled={busy} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">
+                        <MessageCircle className="size-5" /> Send screenshot on WhatsApp
+                      </button>
+                      <button onClick={() => post("claim")} disabled={busy} className="mt-2 w-full text-center text-sm font-medium text-muted">
+                        I&apos;ve paid, notify the studio
+                      </button>
+                    </div>
                   )}
                   {!!access.creditPrice && (
                     <button onClick={() => post("redeem")} disabled={busy || access.credits < access.creditPrice} className="rounded-2xl bg-surface-2 px-5 py-3 text-sm font-semibold disabled:opacity-50">

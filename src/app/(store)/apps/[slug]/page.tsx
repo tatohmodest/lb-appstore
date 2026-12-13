@@ -28,7 +28,7 @@ import { GetButton } from "@/components/get-button";
 import { Stars } from "@/components/stars";
 import { Footer } from "@/components/ui/footer";
 import { getApp } from "@/lib/queries";
-import { SITE_URL, formatCount, formatDate, formatSize, shade } from "@/lib/utils";
+import { SITE_URL, cn, formatCount, formatDate, formatSize, shade } from "@/lib/utils";
 
 export async function generateMetadata(props: PageProps<"/apps/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
@@ -70,7 +70,7 @@ async function AppDetail({ params }: { params: PageProps<"/apps/[slug]">["params
     "@type": "WebApplication",
     name: app.name,
     description: app.description || app.subtitle,
-    url: app.paid ? `${SITE_URL}/apps/${app.slug}` : app.url,
+    url: `${SITE_URL}/apps/${app.slug}`,
     applicationCategory: app.category?.name ?? "Application",
     operatingSystem: "Any (web browser)",
     image: app.iconUrl ?? undefined,
@@ -93,14 +93,23 @@ async function AppDetail({ params }: { params: PageProps<"/apps/[slug]">["params
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-bg" />
       </div>
 
+      {/* Hero: the cover sits behind the icon and title */}
+      <div className="relative isolate overflow-hidden">
+        {app.coverUrl && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={app.coverUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-black/10 via-bg/70 to-bg" />
+          </>
+        )}
       <div className="px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-8 lg:pt-6">
-        <Link href="/apps" className="inline-flex items-center gap-0.5 text-[15px] font-medium text-brand">
+        <Link href="/apps" className={cn("inline-flex items-center gap-0.5 text-[15px] font-medium text-brand", app.coverUrl && "rounded-full bg-bg/70 py-1 pr-3 pl-1.5 backdrop-blur")}>
           <ChevronLeft className="size-5" /> Apps
         </Link>
       </div>
 
       {/* Header */}
-      <header className="flex gap-5 px-4 pt-5 sm:gap-7 sm:px-8 sm:pt-8">
+      <header className={cn("flex gap-5 px-4 pt-5 sm:gap-7 sm:px-8 sm:pt-8", app.coverUrl && "pt-20 sm:pt-44")}>
         <AppIcon name={app.name} iconUrl={app.iconUrl} accentColor={c} size={120} className="sm:!size-[168px]" />
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className="text-[24px] leading-tight font-bold tracking-tight text-balance sm:text-[40px]">{app.name}</h1>
@@ -114,6 +123,7 @@ async function AppDetail({ params }: { params: PageProps<"/apps/[slug]">["params
           </div>
         </div>
       </header>
+      </div>
 
       {/* Stats strip */}
       <div className="no-scrollbar mt-7 overflow-x-auto px-4 sm:px-8">
@@ -233,7 +243,7 @@ async function AppDetail({ params }: { params: PageProps<"/apps/[slug]">["params
               <Info k="Price" v={app.paid ? app.priceLabel || "Paid" : "Free"} />
               <Info k="Works on" v="Any modern browser" />
             </dl>
-            {!app.paid && (
+            {app.url && (
               <a href={app.url} target="_blank" rel="noopener" className="mt-4 flex items-center gap-1.5 text-sm font-medium text-brand">
                 <Globe className="size-4" /> {new URL(app.url).host}
               </a>
