@@ -289,19 +289,19 @@ export function AppForm({ categories, app, initialUrl }: { categories: { id: str
             <Toggle label="Paid app" sub="Hides the app link. People need an account and approval to open it." on={f.paid} set={(v) => set("paid", v)} />
             {f.paid && (
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Price label" hint="Shown on the Get button, e.g. $5 or ₦3,000">
-                  <input className={input} value={f.priceLabel} onChange={(e) => set("priceLabel", e.target.value)} placeholder="$5" maxLength={20} />
+                <Field label="Price label" hint="Shown on the Get button, e.g. 5,000 XAF">
+                  <input className={input} value={f.priceLabel} onChange={(e) => set("priceLabel", e.target.value)} placeholder="5,000 XAF" maxLength={20} />
                 </Field>
                 <Field label="Credit price" hint="Referral credits needed to unlock it. 0 = can't use credits">
                   <input className={input} type="number" min={0} value={f.creditPrice} onChange={(e) => set("creditPrice", Number(e.target.value))} />
                 </Field>
-                <Field label="Payment link" hint="Paystack, Flutterwave, Stripe or any checkout page" className="sm:col-span-2">
-                  <input className={input} value={f.paymentLink} onChange={(e) => set("paymentLink", e.target.value)} placeholder="https://paystack.com/pay/..." />
+                <Field label="Payment link" hint="Any checkout or mobile money payment page" className="sm:col-span-2">
+                  <input className={input} value={f.paymentLink} onChange={(e) => set("paymentLink", e.target.value)} placeholder="https://pay.example.com/..." />
                 </Field>
                 <Field label="Invite discount link" hint="Optional cheaper checkout link, shown only to people who joined through a referral">
-                  <input className={input} value={f.discountLink} onChange={(e) => set("discountLink", e.target.value)} placeholder="https://paystack.com/pay/...-10off" />
+                  <input className={input} value={f.discountLink} onChange={(e) => set("discountLink", e.target.value)} placeholder="https://pay.example.com/...-10off" />
                 </Field>
-                <Field label="Discount button text" hint="e.g. Pay $4.50 (10% off)">
+                <Field label="Discount button text" hint="e.g. Pay 4,500 XAF (10% off)">
                   <input className={input} value={f.discountLabel} onChange={(e) => set("discountLabel", e.target.value)} maxLength={60} />
                 </Field>
               </div>
